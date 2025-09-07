@@ -3,7 +3,7 @@ import { GoogleGenAI } from "@google/genai";
 import { HistoryItem, HistoryPart } from "@/lib/types";
 
 // Initialize the Google Gen AI client with your API key
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "AIzaSyDTgNraTD11oj9kaTW4hMQTn5mzXnH2fPk";
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
 const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
 
 // Define the model ID for Gemini 2.5 Flash Image (Nano Banana)
@@ -159,6 +159,13 @@ export async function POST(req: NextRequest) {
       formattedHistory.push(messageParts);
 
       // Generate the content
+      console.log("Sending request to Gemini API with:", {
+        model: MODEL_ID,
+        historyLength: formattedHistory.length,
+        hasImage: !!inputImage,
+        promptLength: prompt.length
+      });
+      
       response = await ai.models.generateContent({
         model: MODEL_ID,
         contents: formattedHistory,
@@ -169,8 +176,18 @@ export async function POST(req: NextRequest) {
           responseModalities: ["Text", "Image"],
         },
       });
+      
+      console.log("Received response from Gemini API:", {
+        hasCandidates: !!(response.candidates && response.candidates.length > 0),
+        candidateCount: response.candidates?.length || 0
+      });
     } catch (error) {
-      console.error("Error in chat.sendMessage:", error);
+      console.error("Error in Gemini API call:", error);
+      console.error("Error details:", {
+        message: error instanceof Error ? error.message : "Unknown error",
+        stack: error instanceof Error ? error.stack : undefined,
+        name: error instanceof Error ? error.name : undefined
+      });
       const errorMessage = error instanceof Error ? error.message : "Unknown error in AI processing";
       return NextResponse.json(
         { success: false, error: "Gemini API error", details: errorMessage },
